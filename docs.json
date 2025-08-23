@@ -23,18 +23,12 @@
             ]
           },
           {
-            "group": "Customization",
+            "group": "ResinKit SDK & UI",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "resink-ai-tutorial/resinkit_sdk_user_guide",
+              "resink-ai-tutorial/user-guide-variables",
+              "resink-ai-tutorial/user-guide-sources",
+              "resink-ai-tutorial/user-guide-flink-sql"
             ]
           }
         ]

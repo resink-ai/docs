@@ -1,0 +1,107 @@
+---
+title: Data Sources UI
+sidebarTitle: Data Sources UI
+---
+
+<Info>
+Manage SQL and Kafka data sources, test connections, and crawl schemas/sample data.
+</Info>
+
+## Launch the UI
+
+```python
+import panel as pn
+pn.extension("tabulator")
+
+import resinkit as rsk
+ui = rsk.show_sources_ui()
+ui.show()
+```
+
+Or via an instance:
+
+```python
+from resinkit import Resinkit
+sdk = Resinkit()
+ui = sdk.ui_sources()
+ui.show()
+```
+
+## Features
+
+- Table of sources with name, type, database, and extra params
+- Add sources via a menu: SQLite, RDS (MySQL/Postgres/Oracle/MSSQL), Kafka
+- Test Connection before saving
+- Bulk delete selected sources
+- Crawl databases to persist DDL, DSDS, and sample CSVs locally
+
+## Adding sources
+
+<Steps>
+<Step title="Open the add-source dialog">
+Use the + Add Source button and select a source type.
+</Step>
+
+<Step title="Fill in required fields">
+<AccordionGroup>
+<Accordion title="SQLite">
+Choose a SQLite file from the server list. Optionally add newline-separated `key=value` parameters.
+</Accordion>
+<Accordion title="RDS (MySQL/PostgreSQL/Oracle/MSSQL)">
+Provide host, port (auto-set by type), database, user, and password.
+</Accordion>
+<Accordion title="Kafka">
+Provide connection properties (for example `bootstrap.servers=<host>:<port>`) and any additional properties.
+</Accordion>
+</AccordionGroup>
+
+<Warning>
+Validate credentials and network access before submitting.
+</Warning>
+</Step>
+
+<Step title="Test and submit">
+Use the top-right controls to Cancel, Test Connection, or Submit.
+</Step>
+</Steps>
+
+## Refresh and delete
+
+- Use Refresh to reload the table
+- Select rows via checkbox and click Delete Selected to remove in bulk
+
+## Crawl database tables
+
+After creating a SQL source, you can crawl it programmatically:
+
+```python
+from resinkit.core.resinkit_api_client import ResinkitAPIClient
+client = ResinkitAPIClient()
+result = await client.crawl_database_tables({
+  "config": {
+    "source": "<source_name>",
+    "tables": [{"name_regex": ".*"}]
+  }
+})
+```
+
+Crawl output is saved under `get_settings().resinkit.sources_dir/<source_name>/`:
+
+- `.retrieval_metadata.json`
+- per-table `ddl.sql`, optional `sample.csv`, and `dsds.txt`
+
+## Troubleshooting
+
+- Connection test errors will show inline; verify network and credentials
+- Kafka requires a valid `bootstrap.servers`
+- If the table is empty, check server connectivity and auth
+
+<Tip>
+Use small regex scopes for large catalogs when crawling to avoid long operations.
+</Tip>
+
+## Related
+
+- Variables UI: [Variables](./user-guide-variables.mdx)
+- Flink SQL UI: [Flink SQL](./user-guide-flink-sql.mdx)
+- Mintlify llms.txt: [Optimize for AI indexing](https://mintlify.com/docs/ai/llmstxt.md)

@@ -1,0 +1,87 @@
+---
+title: Variables UI
+sidebarTitle: Variables UI
+---
+
+<Info>
+Use Variables to centrally manage configuration and secrets referenced by ResinKit services.
+</Info>
+
+## Launch the UI
+
+```python
+import panel as pn
+pn.extension("tabulator")
+
+import resinkit as rsk
+ui = rsk.show_vars_ui()
+ui.show()
+```
+
+Or via an instance:
+
+```python
+from resinkit import Resinkit
+sdk = Resinkit()
+ui = sdk.ui_vars()
+ui.show()
+```
+
+## Features
+
+- List variables with name and description
+- Create variables (name, value, optional description)
+- Delete variables from the table using action buttons
+- View variable details (value is fetched securely when requested)
+
+## Usage
+
+<Steps>
+<Step title="Refresh or add variables">
+Use the top-right controls to Refresh or select + Add Variable.
+</Step>
+<Step title="Provide variable details">
+Enter a unique name and value; description is optional.
+
+<Warning>
+Avoid storing long-lived credentials where possible. Prefer short-lived tokens.
+</Warning>
+</Step>
+<Step title="Manage existing variables">
+Use per-row Actions to view or delete variables.
+</Step>
+</Steps>
+
+## Notes
+
+The UI uses the following API methods under the hood:
+
+<AccordionGroup>
+<Accordion title="list_variables()">
+Retrieves the current list of variables for display.
+</Accordion>
+<Accordion title="create_variable(name, value, description)">
+Creates a new variable. The value is only fetched when explicitly requested.
+</Accordion>
+<Accordion title="delete_variable(name)">
+Removes the specified variable.
+</Accordion>
+<Accordion title="get_variable(name)">
+Fetches a single variable including its value.
+</Accordion>
+</AccordionGroup>
+
+<Tip>
+Values are loaded on demand to minimize exposure in the UI.
+</Tip>
+
+## Troubleshooting
+
+- Ensure `RESINKIT_BASE_URL` and credentials are set if your server requires auth
+- If the table is empty, check connectivity and permissions
+
+## Related
+
+- Data Sources UI: [Sources](./user-guide-sources.mdx)
+- Flink SQL UI: [Flink SQL](./user-guide-flink-sql.mdx)
+- Mintlify llms.txt: [Optimize for AI indexing](https://mintlify.com/docs/ai/llmstxt.md)

@@ -1,0 +1,141 @@
+---
+title: ResinKit SDK User Guide
+sidebarTitle: SDK Overview & Quickstart
+---
+
+<Info>
+ResinKit SDK (Python) provides a high-level client and Jupyter-friendly UI to interact with ResinKit services.
+
+- **Core features**: authenticated client, Variables management, Data Sources management, and a Flink SQL console with live streaming results
+- **Best environment**: JupyterLab/Notebook with Panel widgets enabled
+
+</Info>
+
+## Prerequisites
+
+- Python 3.9+
+- JupyterLab/Notebook
+- `panel` installed for UI components
+
+<Tip>Use a dedicated virtual environment to isolate dependencies.</Tip>
+
+<Steps>
+<Step title="Install ResinKit SDK">
+From source (inside this repository):
+
+```bash
+git clone https://github.com/resink-ai/resinkit-sdk-python
+cd resinkit-sdk-python
+uv sync --dev
+```
+
+From PyPI:
+
+```bash
+pip install resinkit-sdk-python
+```
+
+<Note>PyPI distribution may be lagging behind the source code.</Note>
+
+<Check>
+Verify installation:
+
+```bash
+python -c "import resinkit; print('resinkit', resinkit.__version__)"
+```
+
+</Check>
+</Step>
+
+<Step title="Configure connection settings">
+You can collect to resinkit instance from python:
+
+<Tabs>
+<Tab title="resink.ai cloud">
+
+```python
+from resinkit import Resinkit
+rs = Resinkit()
+rs.ui_flink_sql().show()
+```
+
+</Tab>
+<Tab title="local resinkit instance">
+
+```python
+from resinkit import Resinkit
+rs = Resinkit(
+    resinkit_session="<your_resinkit_session>",
+    personal_access_token="<your_personal_access_token>",
+    sql_gateway_url="<your_sql_gateway_url>",
+    base_url="<your_resinkit_service_url>/api",
+)
+rs.ui_flink_sql().show()
+```
+
+<Warning>
+Never commit tokens or secrets to version control.
+</Warning>
+</Tab>
+</Tabs>
+
+<Check>
+Quick connectivity tests:
+
+```python
+# show Flink SQL UI
+rs.ui_flink_sql().show()
+
+# show Variables UI
+rs.ui_vars().show()
+
+# show Data Sources UI
+rs.ui_sources().show()
+```
+
+</Check>
+</Step>
+
+</Steps>
+
+## Explore the UI tools
+
+<CardGroup cols={3}>
+  <Card
+    title="Variables UI"
+    icon="settings"
+    href="/resink-ai-tutorial/user-guide-variables"
+  >
+    Create, list, and delete server-side variables.
+  </Card>
+  <Card
+    title="Data Sources UI"
+    icon="database"
+    href="/resink-ai-tutorial/user-guide-sources"
+  >
+    Manage SQL/Kafka sources, test connections, and crawl schemas.
+  </Card>
+  <Card
+    title="Flink SQL UI"
+    icon="terminal"
+    href="/resink-ai-tutorial/user-guide-flink-sql"
+  >
+    Run SQL with live streaming results in a notebook-friendly console.
+  </Card>
+</CardGroup>
+
+## Programmatic usage
+
+Use `ResinkitAPIClient` for direct API calls (outside the UI widgets):
+
+```python
+from resinkit.core.resinkit_api_client import ResinkitAPIClient
+client = ResinkitAPIClient()
+variables = await client.list_variables()
+```
+
+<Info>
+  Flink SQL streaming responses are newline-delimited JSON frames. The console
+  UI assembles and renders these for you; see the Flink SQL UI guide for
+  details.
+</Info>

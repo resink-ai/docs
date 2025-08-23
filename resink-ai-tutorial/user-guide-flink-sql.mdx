@@ -1,0 +1,96 @@
+---
+title: Flink SQL UI
+sidebarTitle: Flink SQL UI
+---
+
+<Info>
+Interactive console to execute SQL against your ResinKit-managed Flink SQL Gateway with live, streaming results.
+</Info>
+
+## Prerequisites
+
+- ResinKit API reachable (default `http://localhost:8602`)
+- JupyterLab/Notebook with Panel installed
+- Optional: personal access token or session cookie
+
+```python
+import panel as pn
+pn.extension("tabulator", "codeeditor")
+```
+
+## Launch the UI
+
+<Tabs>
+<Tab title="Module helper">
+```python
+import resinkit as rsk
+ui = rsk.show_flink_sql_ui()
+ui.show()
+```
+</Tab>
+<Tab title="Explicit instance">
+```python
+from resinkit import Resinkit
+sdk = Resinkit()
+ui = sdk.ui_flink_sql()
+ui.show()
+```
+</Tab>
+</Tabs>
+
+## Features
+
+- **Automatic session**: creates an initial Flink session on load and maintains it via periodic heartbeats
+- **SQL editor**: code editor with history dropdown and adjustable height
+- **Max time**: limit execution duration; set 0 for unlimited
+- **Streaming results**: each query opens a new tab with a live-updating table and query info
+- **Cancel/Close**: cancel running query; open/close sessions on demand
+
+## Workflow
+
+<Steps>
+<Step title="Start or reuse a session">
+An initial Flink session is auto-created and maintained by heartbeats.
+</Step>
+<Step title="Enter SQL and submit">
+Use the editor to write SQL and click Submit.
+</Step>
+<Step title="Inspect streaming results">
+Each query opens a tab with live-updating rows, columns, and row counts.
+</Step>
+<Step title="Manage execution">
+Use Cancel to stop long-running queries or Close Session to end the session.
+</Step>
+</Steps>
+
+## Tips
+
+- History menu reflects statements executed in the current session
+- Use the Max Time control to bound streaming jobs
+- Each streaming tab keeps up to 1000 visible rows by default
+
+<Tip>
+For exploratory work, keep Max Time small to avoid long-running jobs.
+</Tip>
+
+## Programmatic notes
+
+The UI is built on `FlinkSQLManager` and `FlinkSQLResults`:
+
+- `FlinkSQLManager.create_session(session_name)` opens a session
+- `FlinkSQLManager.execute_sql_streaming(session_id, sql)` yields server-sent JSON frames
+- `FlinkSQLResults.add_query_result(query_id, result)` stores frames for later inspection
+
+If you need pandas DataFrames from Flink column metadata, use `create_dataframe(data, columns)`.
+
+## Troubleshooting
+
+- If the kernel already has an event loop, Panel handles scheduling. Ensure you called `pn.extension(...)`
+- Session timeouts are handled via heartbeats; if expired, create a new session from the header controls
+- Auth or connectivity errors surface in the status bar
+
+## Related
+
+- Variables UI: [Variables](./user-guide-variables.mdx)
+- Data Sources UI: [Sources](./user-guide-sources.mdx)
+- Mintlify llms.txt: [Optimize for AI indexing](https://mintlify.com/docs/ai/llmstxt.md)
