@@ -16,6 +16,7 @@
         "groups": [
           {
             "group": "Getting started",
+            "icon": "rocket-launch",
             "pages": [
               "index",
               "quickstart",
@@ -24,11 +25,26 @@
           },
           {
             "group": "ResinKit SDK & UI",
+            "icon": "cubes",
             "pages": [
               "resink-ai-tutorial/resinkit_sdk_user_guide",
               "resink-ai-tutorial/user-guide-variables",
               "resink-ai-tutorial/user-guide-sources",
               "resink-ai-tutorial/user-guide-flink-sql"
+            ]
+          },
+          {
+            "group": "Realtime data warehouse",
+            "icon": "warehouse",
+            "pages": [
+              "rtdw/realtime_data_warehouse_basics",
+              {
+                "group": "workflows",
+                "icon": "timeline",
+                "pages": [
+                  "rtdw/workflows/S001_Entity_Extraction_and_Archiving"
+                ]
+              }
             ]
           }
         ]
@@ -89,6 +105,14 @@
       "github": "https://github.com/resink-ai",
       "linkedin": "https://www.linkedin.com/company/resink-ai/",
       "discord": "https://discord.gg/UsfVqRsB"
+    }
+  },
+  "integrations": {
+    "amplitude": {
+      "apiKey": "c875dfe85837a0761cf85746ba0252d2"
+    },
+    "ga4": {
+      "measurementId": "G-P0W5J96VCQ"
     }
   }
 }
