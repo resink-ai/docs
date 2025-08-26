@@ -1,0 +1,135 @@
+---
+title: "S003: Dimension Table Rehydration"
+description: "Rehydrate entity (dimension) tables from Iceberg/Paimon for fast lookups and enrichment in Flink."
+---
+
+This workflow rebuilds in-session Flink tables for existing entity data stored in Iceberg or Paimon. It enables low-latency lookups and stream enrichments without re-ingesting from the original sources.
+
+## Scope
+
+- **Use cases**
+  - Rebuild in-memory/table-view dimension tables from warehouse storage.
+  - Use with stream enrichment jobs that `JOIN` against entity tables.
+- **Non-use cases**
+  - Initial ingestion of raw events.
+  - Complex SCD history creation (see S008).
+
+## Common steps
+
+<Steps>
+<Step title="Build context">
+- Confirm entities persisted previously (e.g., `dim_user`, `dim_product`).
+- Identify point-in-time or current snapshot semantics required for lookups.
+</Step>
+
+<Step title="Implement (Flink SQL by default)">
+- Create catalogs (Iceberg/Paimon) and define dimension tables in Flink.
+- If needed, materialize current snapshot views.
+- Use temporal joins or standard joins depending on latency/consistency needs.
+</Step>
+</Steps>
+
+## Implementation notes
+
+1. For SCD Type 2, build current snapshot using `ROW_NUMBER() ... PARTITION BY ... ORDER BY valid_from DESC` and filter `rn = 1`.
+2. For static dimensions or infrequent updates, broadcast the dimension table for efficient joins.
+3. Use temporal table joins with primary keys and event-time for point-in-time correctness.
+
+## RESINK.AI recommendations
+
+<Tip>
+  - Keep entity tables small (wide but not too tall) for faster lookups; archive
+  deep history separately if not needed for enrichment. - Consider co-locating
+  dimensions and facts in the same catalog to simplify access control and
+  lineage.
+</Tip>
+
+## Example
+
+```sql
+-- Create Iceberg catalog (local FS example)
+CREATE CATALOG hadoop_iceberg WITH (
+  'type'='iceberg',
+  'catalog-type'='hadoop',
+  'warehouse'='file:///tmp/iceberg/flink_table'
+);
+
+USE CATALOG hadoop_iceberg;
+
+-- Assume dim_user already archived by S001 or other process
+-- SCD2-style table: user attributes over time
+CREATE TABLE IF NOT EXISTS dim_user (
+  user_id STRING,
+  email STRING,
+  valid_from TIMESTAMP(3),
+  valid_to   TIMESTAMP(3),
+  PRIMARY KEY (user_id, valid_from) NOT ENFORCED
+) WITH (
+  'write.upsert.enabled'='true'
+);
+
+-- Build current snapshot view (latest by valid_from)
+CREATE TEMPORARY VIEW dim_user_current AS
+SELECT user_id, email
+FROM (
+  SELECT *,
+         ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY valid_from DESC) AS rn
+  FROM dim_user
+)
+WHERE rn = 1;
+
+-- Alternatively, a temporal table approach if supported in your Flink version
+-- SELECT ... FROM fact_stream
+--   LEFT JOIN dim_user FOR SYSTEM_TIME AS OF fact_stream.event_time
+--   ON fact_stream.user_id = dim_user.user_id;
+```
+
+### Variations
+
+- Paimon catalog alternative
+
+```sql
+CREATE CATALOG paimon_s3 WITH (
+  'type'='paimon',
+  'warehouse'='s3a://my-bucket/paimon/warehouse'
+);
+
+USE CATALOG paimon_s3;
+```
+
+- Building current product snapshot
+
+```sql
+CREATE TABLE IF NOT EXISTS dim_product (
+  product_id STRING,
+  name STRING,
+  price DECIMAL(18,2),
+  valid_from TIMESTAMP(3),
+  valid_to   TIMESTAMP(3),
+  PRIMARY KEY (product_id, valid_from) NOT ENFORCED
+);
+
+CREATE TEMPORARY VIEW dim_product_current AS
+SELECT product_id, name, price
+FROM (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY valid_from DESC) rn
+  FROM dim_product
+)
+WHERE rn = 1;
+```
+
+### Troubleshooting
+
+<AccordionGroup>
+<Accordion title="Temporal join not returning expected rows">
+
+Verify that event-time attributes and watermarks are defined on the streaming side, and that keys match exactly. Consider using snapshots (`..._current`) if temporal joins are too complex for your needs.
+
+</Accordion>
+
+<Accordion title="Stale lookups after updates">
+
+If dimension updates are frequent, consider materializing a changelog stream from the dimension table and using upsert-kafka or Paimon changelogs to keep lookups fresh.
+
+</Accordion>
+</AccordionGroup>

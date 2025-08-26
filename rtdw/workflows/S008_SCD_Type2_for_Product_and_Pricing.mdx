@@ -1,0 +1,138 @@
+---
+title: "S008: SCD Type 2 for Product and Pricing"
+description: "Maintain slowly changing product attributes and prices with history for point-in-time queries."
+---
+
+This workflow captures changes to product attributes (e.g., name, category) and prices as SCD Type 2, preserving full history for auditability and point-in-time correctness.
+
+## Scope
+
+- **Use cases**
+  - Track price and attribute evolution over time.
+  - Support point-in-time analytics and ML features.
+- **Non-use cases**
+  - Real-time serving joins (see S004 for enrichment patterns).
+
+## Common steps
+
+<Steps>
+<Step title="Build context">
+- Identify change sources: `ProductListed`, `PriceChanged` (synthetic).
+- Define SCD2 table with `valid_from`, `valid_to` and business key `product_id`.
+</Step>
+
+<Step title="Implement (Flink SQL by default)">
+- Define change event sources.
+- UPSERT into SCD2 table by closing current record and inserting a new version.
+</Step>
+</Steps>
+
+## Implementation notes
+
+1. Use MERGE or two-step statements if Flink version supports MERGE INTO with Iceberg.
+2. Enforce non-overlapping validity intervals per `product_id`.
+3. Consider storing `is_current` flag for convenience.
+
+## RESINK.AI recommendations
+
+<Tip>
+  - Keep SCD tables write-optimized (Iceberg upsert) and query using latest
+  snapshots for current views.
+</Tip>
+
+## Example
+
+```sql
+-- Product creation/listing events
+CREATE TABLE ProductListed (
+  product_id STRING,
+  name STRING,
+  category STRING,
+  initial_price DECIMAL(18,2),
+  event_time TIMESTAMP(3),
+  WATERMARK FOR event_time AS event_time - INTERVAL '10' SECOND
+) WITH (
+  'connector'='kafka','topic'='e00-product-listed','format'='json'
+);
+
+-- Price change events
+CREATE TABLE PriceChanged (
+  product_id STRING,
+  new_price DECIMAL(18,2),
+  event_time TIMESTAMP(3),
+  WATERMARK FOR event_time AS event_time - INTERVAL '10' SECOND
+) WITH (
+  'connector'='kafka','topic'='e00-price-changed','format'='json'
+);
+
+-- SCD2 product table
+CREATE TABLE dim_product (
+  product_id STRING,
+  name STRING,
+  category STRING,
+  price DECIMAL(18,2),
+  valid_from TIMESTAMP(3),
+  valid_to   TIMESTAMP(3),
+  is_current BOOLEAN,
+  PRIMARY KEY (product_id, valid_from) NOT ENFORCED
+) WITH (
+  'connector'='iceberg',
+  'catalog-name'='hadoop_iceberg',
+  'catalog-type'='hadoop',
+  'warehouse'='file:///tmp/iceberg/flink_table',
+  'write.upsert.enabled'='true'
+);
+
+-- Seed from ProductListed
+INSERT INTO dim_product
+SELECT product_id, name, category, initial_price AS price,
+       event_time AS valid_from,
+       TIMESTAMP '9999-12-31 00:00:00' AS valid_to,
+       TRUE AS is_current
+FROM ProductListed;
+
+-- Handle PriceChanged via MERGE if supported
+-- Pseudocode for MERGE (syntax may vary by version):
+-- MERGE INTO dim_product t
+-- USING (
+--   SELECT product_id, new_price, event_time FROM PriceChanged
+-- ) s
+-- ON t.product_id = s.product_id AND t.is_current = TRUE
+-- WHEN MATCHED THEN UPDATE SET t.valid_to = s.event_time, t.is_current = FALSE
+-- WHEN NOT MATCHED THEN INSERT (product_id, name, category, price, valid_from, valid_to, is_current)
+--   VALUES (s.product_id, t.name, t.category, s.new_price, s.event_time, TIMESTAMP '9999-12-31 00:00:00', TRUE);
+
+-- If MERGE not available, implement with two steps in a streaming application or stored procedure:
+-- 1) Close current record
+-- 2) Insert new version with new valid_from
+```
+
+### Variations
+
+- Current snapshot for fast lookups
+
+```sql
+CREATE TEMPORARY VIEW dim_product_current AS
+SELECT product_id, name, category, price
+FROM (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY valid_from DESC) rn
+  FROM dim_product
+)
+WHERE rn = 1;
+```
+
+### Troubleshooting
+
+<AccordionGroup>
+<Accordion title="Overlapping validity intervals">
+
+Ensure updates always close the previous interval before inserting a new one. Use constraints or validation queries.
+
+</Accordion>
+
+<Accordion title="Missing product attributes on price change">
+
+Join against the latest product attributes by `product_id` to populate name/category when inserting price-change versions.
+
+</Accordion>
+</AccordionGroup>

@@ -1,0 +1,180 @@
+---
+title: "S002: Raw Event Ingestion and Storage"
+description: "Ingest raw events from Kafka and store them in Iceberg/Paimon tables with event-time partitions."
+---
+
+This workflow ingests raw e-commerce events from Kafka (or other streaming buses) and stores them into data warehouse tables with event-time-based partitioning for efficient querying and lifecycle management.
+
+## Scope
+
+- **Use cases**
+  - Landing raw topic data into cost-efficient, queryable storage.
+  - Preserving event-time, watermarks, and minimal transformations.
+- **Non-use cases**
+  - Entity enrichment or SCD history building.
+  - Business-level aggregations or feature generation.
+
+## Common steps
+
+<Steps>
+<Step title="Build context">
+- Identify source topics and sample events (e.g., `Search`, `ProductClicked`).
+- Decide target table format and partitioning strategy (e.g., Iceberg daily partitions).
+</Step>
+
+<Step title="Implement (Flink SQL by default)">
+- Define source Kafka tables with proper watermarks.
+- Define raw sink tables in Iceberg or Paimon with partitions.
+- Insert from sources into sinks, 1:1 mapping of columns.
+</Step>
+</Steps>
+
+## Implementation notes
+
+1. Prefer event-time partitioning (e.g., `PARTITIONED BY (days(event_time))`) to reduce small files while keeping predictable pruning.
+2. Use `WATERMARK` to model lateness and support downstream time-based operations.
+3. Keep the raw zone schema close to the source; avoid lossy casts or complex transformations.
+
+## RESINK.AI recommendations
+
+<Tip>
+  - Default to Iceberg for broad engine compatibility and snapshot isolation.
+  Paimon is great for low-latency reads and streaming updates. - Start with
+  daily partitions. If query patterns require, consider hourly for very
+  high-volume topics.
+</Tip>
+
+## Example
+
+```sql
+-- 1) Create Iceberg catalog (local warehouse for demo)
+CREATE CATALOG hadoop_iceberg WITH (
+  'type' = 'iceberg',
+  'catalog-type' = 'hadoop',
+  'warehouse' = 'file:///tmp/iceberg/flink_table'
+);
+
+-- 2) Define Kafka sources (event-time + watermark)
+CREATE TABLE `Search` (
+    user_id     STRING,
+    query       STRING,
+    event_time  TIMESTAMP(3),
+    WATERMARK FOR event_time AS event_time - INTERVAL '10' SECOND
+) WITH (
+    'connector' = 'kafka',
+    'topic' = 'search-events',
+    'properties.bootstrap.servers' = 'localhost:9092',
+    'properties.group.id' = 'search-consumer',
+    'format' = 'json',
+    'json.ignore-parse-errors' = 'true',
+    'json.timestamp-format.standard' = 'SQL',
+    'scan.startup.mode' = 'earliest-offset'
+);
+
+CREATE TABLE ProductClicked (
+    user_id     STRING,
+    product_id  STRING,
+    event_time  TIMESTAMP(3),
+    WATERMARK FOR event_time AS event_time - INTERVAL '10' SECOND
+) WITH (
+    'connector' = 'kafka',
+    'topic' = 'product-events',
+    'properties.bootstrap.servers' = 'localhost:9092',
+    'properties.group.id' = 'clicks-consumer',
+    'format' = 'json',
+    'json.ignore-parse-errors' = 'true',
+    'json.timestamp-format.standard' = 'SQL',
+    'scan.startup.mode' = 'earliest-offset'
+);
+
+-- 3) Define Iceberg raw landing tables (daily partitions via computed DATE)
+USE CATALOG hadoop_iceberg;
+
+CREATE TABLE IF NOT EXISTS fact_search_raw (
+    user_id     STRING,
+    query       STRING,
+    event_time  TIMESTAMP(3),
+    dt          AS CAST(event_time AS DATE),
+    PRIMARY KEY (user_id, event_time) NOT ENFORCED
+) PARTITIONED BY (dt);
+
+CREATE TABLE IF NOT EXISTS fact_product_click_raw (
+    user_id     STRING,
+    product_id  STRING,
+    event_time  TIMESTAMP(3),
+    dt          AS CAST(event_time AS DATE),
+    PRIMARY KEY (user_id, product_id, event_time) NOT ENFORCED
+) PARTITIONED BY (dt);
+
+-- 4) Ingest raw events into Iceberg (fully qualified sources)
+INSERT INTO hadoop_iceberg.default_database.fact_search_raw
+SELECT user_id, query, event_time
+FROM default_catalog.default_database.`Search`;
+
+INSERT INTO hadoop_iceberg.default_database.fact_product_click_raw
+SELECT user_id, product_id, event_time
+FROM default_catalog.default_database.ProductClicked;
+```
+
+### Variations
+
+- S3-backed Iceberg catalog (catalog-first)
+
+```sql
+CREATE CATALOG ice_s3 WITH (
+  'type'='iceberg',
+  'catalog-type'='hadoop',
+  'warehouse'='s3a://my-bucket/iceberg/warehouse'
+);
+
+USE CATALOG ice_s3;
+```
+
+- Paimon catalog alternative
+
+```sql
+CREATE CATALOG paimon_s3 WITH (
+  'type'='paimon',
+  'warehouse'='s3a://my-bucket/paimon/warehouse'
+);
+```
+
+- Partitioning strategies
+
+  - Iceberg: `PARTITIONED BY (days(event_time))`, or `PARTITIONED BY (hours(event_time))` for very high volume.
+  - Paimon: `PARTITIONED BY (dt)` where `dt` is a DATE derived from `event_time`.
+
+### Troubleshooting
+
+<AccordionGroup>
+<Accordion title="Kafka deserialization or schema mismatch">
+
+Ensure the `format` and JSON field names match the producers. Consider adding optional fields with NULL defaults to avoid hard failures during schema evolution.
+
+</Accordion>
+
+<Accordion title="Small files due to over-partitioning">
+
+Start with daily partitions and adjust compaction settings or partition granularity as volume grows. Overly granular partitions can lead to many small files and slow queries.
+
+</Accordion>
+
+<Accordion title="Identifier or catalog resolution issues">
+
+- If you use a table name like `Search`, quote it with backticks in Flink SQL to avoid parse errors.
+- When mixing catalogs, either `USE CATALOG` before running DDL/DML or fully qualify objects (e.g., `hadoop_iceberg.default_database.fact_search_raw` and `default_catalog.default_database.ProductClicked`).
+
+</Accordion>
+
+<Accordion title="Iceberg PARTITIONED BY days(event_time) parse error">
+
+Some Flink/Iceberg planner combos reject `PARTITIONED BY (days(event_time))` in inline connector DDL. Use a computed DATE column (e.g., `dt AS CAST(event_time AS DATE)`) and `PARTITIONED BY (dt)` which preserves daily event-time partitioning.
+
+</Accordion>
+
+<Accordion title="Timestamp parsing from JSON">
+
+If your `event_time` arrives as a string, set `'json.timestamp-format.standard' = 'SQL'` and keep the target column type as `TIMESTAMP(3)`. Alternatively, ingest as `STRING` and cast to `TIMESTAMP` in a view/insert.
+
+</Accordion>
+</AccordionGroup>

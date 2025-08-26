@@ -1,0 +1,146 @@
+---
+title: "S004: Feature Enrichment with Dimensions"
+description: "Enrich streaming events with entity (dimension) tables for real-time features and analytics."
+---
+
+This workflow composes dimension rehydration with raw event ingestion to produce enriched facts suitable for analytics and real-time features, such as adding user or product attributes to clickstream events.
+
+## Scope
+
+- **Use cases**
+  - Join raw events with user/product dimensions.
+  - Create enriched fact tables for BI and ML features.
+- **Non-use cases**
+  - Building SCD history (see S001, S008).
+  - Heavy aggregations (see S005).
+
+## Common steps
+
+<Steps>
+<Step title="Build context">
+- Identify event streams to enrich (e.g., `ProductClicked`, `CheckoutStarted`).
+- Confirm dimension availability and freshness (e.g., `dim_user_current`, `dim_product_current`).
+</Step>
+
+<Step title="Implement (Flink SQL by default)">
+- Define source event tables from Kafka.
+- Rehydrate dimension tables or use current snapshot views.
+- Join event streams with dimensions and write to Iceberg/Paimon.
+</Step>
+</Steps>
+
+## Implementation notes
+
+1. Use temporal joins for point-in-time correctness when dimensions change frequently.
+2. If dimensions change rarely, a simple left join on current snapshots is often sufficient and simpler.
+3. Consider projecting only needed columns to keep costs low.
+
+## RESINK.AI recommendations
+
+<Tip>
+  - Start with a minimal set of dimension fields. Expand as downstream consumers
+  request more. - Use partitioning that matches query patterns (e.g., days by
+  `event_time`).
+</Tip>
+
+## Example
+
+```sql
+-- Event source
+CREATE TABLE ProductClicked (
+    user_id     STRING,
+    product_id  STRING,
+    event_time  TIMESTAMP(3),
+    WATERMARK FOR event_time AS event_time - INTERVAL '10' SECOND
+) WITH (
+    'connector' = 'kafka',
+    'topic' = 'e00-product-clicked',
+    'properties.bootstrap.servers' = 'localhost:9092',
+    'properties.group.id' = 'clicks-consumer',
+    'format' = 'json',
+    'scan.startup.mode' = 'earliest-offset'
+);
+
+-- Assume these are defined as in S003
+CREATE TEMPORARY VIEW dim_user_current AS SELECT user_id, email FROM hadoop_iceberg.dim_user_snapshot; -- placeholder
+CREATE TEMPORARY VIEW dim_product_current AS SELECT product_id, name, price FROM hadoop_iceberg.dim_product_snapshot; -- placeholder
+
+-- Enriched click facts
+CREATE TABLE fact_product_click_enriched (
+  user_id STRING,
+  product_id STRING,
+  user_email STRING,
+  product_name STRING,
+  product_price DECIMAL(18,2),
+  event_time TIMESTAMP(3),
+  PRIMARY KEY (user_id, product_id, event_time) NOT ENFORCED
+) PARTITIONED BY (days(event_time))
+WITH (
+  'connector'='iceberg',
+  'catalog-name'='hadoop_iceberg',
+  'catalog-type'='hadoop',
+  'warehouse'='file:///tmp/iceberg/flink_table',
+  'write.upsert.enabled'='true'
+);
+
+INSERT INTO fact_product_click_enriched
+SELECT
+  c.user_id,
+  c.product_id,
+  u.email AS user_email,
+  p.name AS product_name,
+  p.price AS product_price,
+  c.event_time
+FROM ProductClicked c
+LEFT JOIN dim_user_current u ON c.user_id = u.user_id
+LEFT JOIN dim_product_current p ON c.product_id = p.product_id;
+```
+
+### Variations
+
+- Enrich checkout funnel events
+
+```sql
+CREATE TABLE CheckoutStarted (
+  user_id STRING,
+  cart_value DECIMAL(18,2),
+  event_time TIMESTAMP(3),
+  WATERMARK FOR event_time AS event_time - INTERVAL '15' SECOND
+) WITH (
+  'connector'='kafka',
+  'topic'='e00-checkout-started',
+  'properties.bootstrap.servers'='localhost:9092',
+  'format'='json'
+);
+
+CREATE TABLE fact_checkout_enriched (
+  user_id STRING,
+  user_email STRING,
+  cart_value DECIMAL(18,2),
+  event_time TIMESTAMP(3)
+) PARTITIONED BY (days(event_time)) WITH (
+  'connector'='paimon',
+  'warehouse'='s3a://my-bucket/paimon/warehouse'
+);
+
+INSERT INTO fact_checkout_enriched
+SELECT c.user_id, u.email, c.cart_value, c.event_time
+FROM CheckoutStarted c
+LEFT JOIN dim_user_current u ON c.user_id = u.user_id;
+```
+
+### Troubleshooting
+
+<AccordionGroup>
+<Accordion title="Missing enriched fields">
+
+Confirm join keys and nullability. Use `LEFT JOIN` to retain events even when dimension is missing. Consider adding default values for downstream consumers.
+
+</Accordion>
+
+<Accordion title="Join skew and performance">
+
+If a few keys are very hot, try salting or broadcasting the smaller dimension. Limit selected columns.
+
+</Accordion>
+</AccordionGroup>

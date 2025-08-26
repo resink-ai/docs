@@ -42,7 +42,17 @@
                 "group": "workflows",
                 "icon": "timeline",
                 "pages": [
-                  "rtdw/workflows/S001_Entity_Extraction_and_Archiving"
+                  "rtdw/workflows/S001_Entity_Extraction_and_Archiving",
+                  "rtdw/workflows/S002_Raw_Event_Ingestion_and_Storage",
+                  "rtdw/workflows/S003_Dimension_Table_Rehydration",
+                  "rtdw/workflows/S004_Feature_Enrichment_with_Dimensions",
+                  "rtdw/workflows/S005_Event_Aggregation_Session_and_Daily",
+                  "rtdw/workflows/S006_Sessionization_of_Clickstream",
+                  "rtdw/workflows/S007_Build_Fact_Order_Star_Schema",
+                  "rtdw/workflows/S008_SCD_Type2_for_Product_and_Pricing",
+                  "rtdw/workflows/S009_Late_Event_Handling_and_Deduplication",
+                  "rtdw/workflows/S010_Error_Handling_and_DLQ_Archiving",
+                  "rtdw/workflows/S011_CDC_Ingest_to_Iceberg"
                 ]
               }
             ]
