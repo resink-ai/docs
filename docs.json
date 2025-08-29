@@ -19,8 +19,7 @@
             "icon": "rocket-launch",
             "pages": [
               "index",
-              "quickstart",
-              "development"
+              "quickstart"
             ]
           },
           {

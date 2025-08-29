@@ -1,0 +1,33 @@
+---
+description: Guidance of writing a rtdw workflow docs with Flink SQL examples
+alwaysApply: false
+---
+
+Review the workflow doc, work with `rsk` MCP server to ensure the examples are correct and runnable. What you can do:
+
+1. The doc is a tutorial guide, understand what it is trying to do.
+2. Read the major example SQL, make sure the evets involved do exist. You can use MCP tool `get_data_source_schemas` with source name `kafka.localhost:9092` to figure out what data actually exists.
+3. Refactor the example SQL using actual events, and then you can execute the SQL with MCP tool `execute_sql_query` (source name = `kafka.localhost:9092`)
+4. If there are errors, troubleshoot, fix and document the the details in the "Troubleshooting" section.
+5. IMPORTANT: the ultimate SQL must match the tutorial text. Do not create an irrelevant SQL just to make it work.
+
+Some common SQL tips:
+
+1. Writing idempotent SQL:
+   - Use `create ... if not exists...` to allow running the same SQL multiple times without running into resoruce already exists conflicts.
+   - If catalog is needed, create a distinct catalog per workflow doc, and use `DROP CATALOG IF EXISTS` to make sure the catalog is alwasy clean. For example:
+
+```sql
+DROP CATALOG IF EXISTS hadoop_iceberg_S002;
+
+CREATE CATALOG IF NOT EXISTS hadoop_iceberg_S002 WITH (
+  'type' = 'iceberg',
+  'catalog-type' = 'hadoop',
+  'warehouse' = 'file:///tmp/iceberg/flink_table_S002'
+);
+```
+
+## Common Flink SQL to avoid:
+1. The default database of a catalog is default and should be quoated
+   - WRONG: ``` INSERT INTO hadoop_iceberg_S002.default_database.fact_search_raw ```
+   - CORRECT: ``` INSERT INTO hadoop_iceberg_S002.`default`.fact_search_raw ```

@@ -1,89 +1,107 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "resink.ai"
+description: "AI-first, cloud-native realtime data warehouse with ResinKit SDK & UI."
 ---
 
-## Setting up
+## Build a realtime, AI-native data warehouse
 
-Get your documentation site up and running in minutes.
+resink.ai is an AI-first, cloud-native realtime data warehouse. With a realtime-first architecture, you ship streaming analytics and AI features faster—without sacrificing governance or reliability.
 
-<Card title="Start here" icon="rocket" href="/quickstart" horizontal>
-  Follow our three step quickstart guide.
+<Info>
+  Core stack: Flink for compute, Kafka for streams, StarRocks for OLAP, and open
+  table formats (Iceberg/Paimon). ResinKit SDK + UI provides a Jupyter-friendly
+  experience for Variables, Data Sources, and Flink SQL.
+</Info>
+
+## Get started
+
+<Card title="Quickstart" icon="rocket" href="/quickstart" horizontal>
+  Install ResinKit, connect, and run the UI tools in minutes.
 </Card>
 
-## Make it yours
+## ResinKit SDK & UI
 
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card title="Edit locally" icon="pen-to-square" href="/development">
-    Edit your docs locally and preview them in real time.
-  </Card>
+<CardGroup cols={3}>
   <Card
-    title="Customize your site"
-    icon="palette"
-    href="https://mintlify.com/docs/essentials/settings"
+    title="SDK Overview"
+    icon="cubes"
+    href="/resink-ai-tutorial/resinkit_sdk_user_guide"
   >
-    Customize the design and colors of your site to match your brand.
+    Install, configure, and explore the SDK with Jupyter-friendly UI.
   </Card>
   <Card
-    title="Set up navigation"
-    icon="map"
-    href="https://mintlify.com/docs/essentials/navigation"
+    title="Variables UI"
+    icon="settings"
+    href="/resink-ai-tutorial/user-guide-variables"
   >
-    Organize your docs to help users find what they need and succeed with your
-    product.
+    Centrally manage configuration and secrets.
   </Card>
   <Card
-    title="API documentation"
+    title="Data Sources UI"
+    icon="database"
+    href="/resink-ai-tutorial/user-guide-sources"
+  >
+    Add SQL/Kafka sources, test connections, and crawl schemas.
+  </Card>
+  <Card
+    title="Flink SQL UI"
     icon="terminal"
-    href="https://mintlify.com/docs/api-reference/introduction"
+    href="/resink-ai-tutorial/user-guide-flink-sql"
   >
-    Auto-generate API documentation from OpenAPI specifications.
+    Execute SQL with live streaming results in notebooks.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## RTDW reference workflows
 
-Everything you need to create world-class documentation.
+Start from proven blueprints to accelerate implementation.
 
 <Columns cols={2}>
   <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="https://mintlify.com/docs/essentials/markdown"
+    title="S001: Entity Extraction & Archiving"
+    icon="box-archive"
+    href="/rtdw/workflows/S001_Entity_Extraction_and_Archiving"
   >
-    Use MDX to style your docs pages.
+    Extract entities and persist history for downstream enrichment.
   </Card>
   <Card
-    title="Code samples"
-    icon="code"
-    href="https://mintlify.com/docs/essentials/code"
+    title="S002: Raw Event Ingestion & Storage"
+    icon="cloud-arrow-down"
+    href="/rtdw/workflows/S002_Raw_Event_Ingestion_and_Storage"
   >
-    Add sample code to demonstrate how to use your product.
+    Ingest raw events reliably with partitioning and retention.
   </Card>
   <Card
-    title="Images"
-    icon="image"
-    href="https://mintlify.com/docs/essentials/images"
+    title="S005: Event Aggregation (Session/Daily)"
+    icon="chart-simple"
+    href="/rtdw/workflows/S005_Event_Aggregation_Session_and_Daily"
   >
-    Display images and other media.
+    Build session windows and daily aggregates for fast analytics.
   </Card>
   <Card
-    title="Reusable snippets"
+    title="S007: Fact Order Star Schema"
+    icon="star"
+    href="/rtdw/workflows/S007_Build_Fact_Order_Star_Schema"
+  >
+    Model a star schema for orders with dimensions and facts.
+  </Card>
+  <Card
+    title="S008: SCD Type 2"
+    icon="clock-rotate-left"
+    href="/rtdw/workflows/S008_SCD_Type2_for_Product_and_Pricing"
+  >
+    Preserve entity history for accurate point-in-time queries.
+  </Card>
+  <Card
+    title="S011: CDC Ingest to Iceberg"
     icon="recycle"
-    href="https://mintlify.com/docs/essentials/reusable-snippets"
+    href="/rtdw/workflows/S011_CDC_Ingest_to_Iceberg"
   >
-    Write once and reuse across your docs.
+    Stream database changes into open table formats.
   </Card>
 </Columns>
 
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Tip>
+  New to point-in-time modeling? Begin with daily snapshots, then adopt SCD Type
+  2 where precision is required.
+</Tip>

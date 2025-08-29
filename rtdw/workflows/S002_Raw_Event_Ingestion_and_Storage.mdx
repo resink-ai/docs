@@ -47,11 +47,14 @@ This workflow ingests raw e-commerce events from Kafka (or other streaming buses
 ## Example
 
 ```sql
--- 1) Create Iceberg catalog (local warehouse for demo)
-CREATE CATALOG hadoop_iceberg WITH (
+-- 1) Create Iceberg catalog (local warehouse for demo) - using unique warehouse path for idempotency
+
+DROP CATALOG IF EXISTS hadoop_iceberg_S002;
+
+CREATE CATALOG IF NOT EXISTS hadoop_iceberg_S002 WITH (
   'type' = 'iceberg',
   'catalog-type' = 'hadoop',
-  'warehouse' = 'file:///tmp/iceberg/flink_table'
+  'warehouse' = 'file:///tmp/iceberg/flink_table_S002'
 );
 
 -- 2) Define Kafka sources (event-time + watermark)
@@ -88,13 +91,13 @@ CREATE TABLE ProductClicked (
 );
 
 -- 3) Define Iceberg raw landing tables (daily partitions via computed DATE)
-USE CATALOG hadoop_iceberg;
+USE CATALOG hadoop_iceberg_S002;
 
 CREATE TABLE IF NOT EXISTS fact_search_raw (
     user_id     STRING,
     query       STRING,
     event_time  TIMESTAMP(3),
-    dt          AS CAST(event_time AS DATE),
+    dt          DATE,
     PRIMARY KEY (user_id, event_time) NOT ENFORCED
 ) PARTITIONED BY (dt);
 
@@ -102,17 +105,17 @@ CREATE TABLE IF NOT EXISTS fact_product_click_raw (
     user_id     STRING,
     product_id  STRING,
     event_time  TIMESTAMP(3),
-    dt          AS CAST(event_time AS DATE),
+    dt          DATE,
     PRIMARY KEY (user_id, product_id, event_time) NOT ENFORCED
 ) PARTITIONED BY (dt);
 
 -- 4) Ingest raw events into Iceberg (fully qualified sources)
-INSERT INTO hadoop_iceberg.default_database.fact_search_raw
-SELECT user_id, query, event_time
+INSERT INTO hadoop_iceberg_S002.`default`.fact_search_raw
+SELECT user_id, query, event_time, CAST(event_time AS DATE) as dt
 FROM default_catalog.default_database.`Search`;
 
-INSERT INTO hadoop_iceberg.default_database.fact_product_click_raw
-SELECT user_id, product_id, event_time
+INSERT INTO hadoop_iceberg_S002.`default`.fact_product_click_raw
+SELECT user_id, product_id, event_time, CAST(event_time AS DATE) as dt
 FROM default_catalog.default_database.ProductClicked;
 ```
 
@@ -153,28 +156,4 @@ Ensure the `format` and JSON field names match the producers. Consider adding op
 
 </Accordion>
 
-<Accordion title="Small files due to over-partitioning">
-
-Start with daily partitions and adjust compaction settings or partition granularity as volume grows. Overly granular partitions can lead to many small files and slow queries.
-
-</Accordion>
-
-<Accordion title="Identifier or catalog resolution issues">
-
-- If you use a table name like `Search`, quote it with backticks in Flink SQL to avoid parse errors.
-- When mixing catalogs, either `USE CATALOG` before running DDL/DML or fully qualify objects (e.g., `hadoop_iceberg.default_database.fact_search_raw` and `default_catalog.default_database.ProductClicked`).
-
-</Accordion>
-
-<Accordion title="Iceberg PARTITIONED BY days(event_time) parse error">
-
-Some Flink/Iceberg planner combos reject `PARTITIONED BY (days(event_time))` in inline connector DDL. Use a computed DATE column (e.g., `dt AS CAST(event_time AS DATE)`) and `PARTITIONED BY (dt)` which preserves daily event-time partitioning.
-
-</Accordion>
-
-<Accordion title="Timestamp parsing from JSON">
-
-If your `event_time` arrives as a string, set `'json.timestamp-format.standard' = 'SQL'` and keep the target column type as `TIMESTAMP(3)`. Alternatively, ingest as `STRING` and cast to `TIMESTAMP` in a view/insert.
-
-</Accordion>
 </AccordionGroup>

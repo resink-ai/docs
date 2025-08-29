@@ -47,18 +47,20 @@ This workflow rebuilds in-session Flink tables for existing entity data stored i
 ## Example
 
 ```sql
--- Create Iceberg catalog (local FS example)
-CREATE CATALOG hadoop_iceberg WITH (
-  'type'='iceberg',
-  'catalog-type'='hadoop',
-  'warehouse'='file:///tmp/iceberg/flink_table'
+-- Create S003-specific Iceberg catalog for idempotent execution
+DROP CATALOG IF EXISTS hadoop_iceberg_S003;
+
+CREATE CATALOG IF NOT EXISTS hadoop_iceberg_S003 WITH (
+  'type' = 'iceberg',
+  'catalog-type' = 'hadoop',
+  'warehouse' = 'file:///tmp/iceberg/flink_table_S003'
 );
 
-USE CATALOG hadoop_iceberg;
+USE CATALOG hadoop_iceberg_S003;
 
 -- Assume dim_user already archived by S001 or other process
 -- SCD2-style table: user attributes over time
-CREATE TABLE IF NOT EXISTS dim_user (
+CREATE TABLE IF NOT EXISTS hadoop_iceberg_S003.`default`.dim_user (
   user_id STRING,
   email STRING,
   valid_from TIMESTAMP(3),
@@ -68,20 +70,17 @@ CREATE TABLE IF NOT EXISTS dim_user (
   'write.upsert.enabled'='true'
 );
 
--- Build current snapshot view (latest by valid_from)
-CREATE TEMPORARY VIEW dim_user_current AS
+-- Build current snapshot (latest active records)
+-- Note: Flink doesn't support DESC ordering in window functions
 SELECT user_id, email
-FROM (
-  SELECT *,
-         ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY valid_from DESC) AS rn
-  FROM dim_user
-)
-WHERE rn = 1;
+FROM hadoop_iceberg_S003.`default`.dim_user
+WHERE valid_to = TIMESTAMP '2099-12-31 23:59:59';
 
--- Alternatively, a temporal table approach if supported in your Flink version
--- SELECT ... FROM fact_stream
---   LEFT JOIN dim_user FOR SYSTEM_TIME AS OF fact_stream.event_time
---   ON fact_stream.user_id = dim_user.user_id;
+-- Example: Point-in-time lookup for a specific timestamp
+-- SELECT u.user_id, u.email
+-- FROM hadoop_iceberg_S003.`default`.dim_user u
+-- WHERE u.valid_from <= TIMESTAMP '2024-06-15 12:00:00'
+--   AND u.valid_to > TIMESTAMP '2024-06-15 12:00:00';
 ```
 
 ### Variations
@@ -89,7 +88,7 @@ WHERE rn = 1;
 - Paimon catalog alternative
 
 ```sql
-CREATE CATALOG paimon_s3 WITH (
+CREATE CATALOG IF NOT EXISTS paimon_s3 WITH (
   'type'='paimon',
   'warehouse'='s3a://my-bucket/paimon/warehouse'
 );
@@ -100,7 +99,7 @@ USE CATALOG paimon_s3;
 - Building current product snapshot
 
 ```sql
-CREATE TABLE IF NOT EXISTS dim_product (
+CREATE TABLE IF NOT EXISTS hadoop_iceberg_S003.`default`.dim_product (
   product_id STRING,
   name STRING,
   price DECIMAL(18,2),
@@ -109,21 +108,55 @@ CREATE TABLE IF NOT EXISTS dim_product (
   PRIMARY KEY (product_id, valid_from) NOT ENFORCED
 );
 
-CREATE TEMPORARY VIEW dim_product_current AS
+-- Direct query for current product snapshot
 SELECT product_id, name, price
-FROM (
-  SELECT *, ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY valid_from DESC) rn
-  FROM dim_product
-)
-WHERE rn = 1;
+FROM hadoop_iceberg_S003.`default`.dim_product
+WHERE valid_to = TIMESTAMP '2099-12-31 23:59:59';
 ```
 
 ### Troubleshooting
 
 <AccordionGroup>
+<Accordion title="ROW_NUMBER() with DESC ordering not supported">
+
+Flink only supports ASCENDING order in window functions. For current snapshots, use alternative approaches:
+
+```sql
+-- Alternative 1: Use MAX() to find latest timestamp, then filter
+WITH latest_dates AS (
+  SELECT user_id, MAX(valid_from) as max_valid_from
+  FROM hadoop_iceberg_S003.`default`.dim_user
+  GROUP BY user_id
+)
+SELECT u.user_id, u.email
+FROM hadoop_iceberg_S003.`default`.dim_user u
+JOIN latest_dates l ON u.user_id = l.user_id AND u.valid_from = l.max_valid_from;
+
+-- Alternative 2: Use WHERE clause with valid_to for current records
+SELECT user_id, email
+FROM hadoop_iceberg_S003.`default`.dim_user
+WHERE valid_to = TIMESTAMP '2099-12-31 23:59:59';
+```
+
+</Accordion>
+
 <Accordion title="Temporal join not returning expected rows">
 
-Verify that event-time attributes and watermarks are defined on the streaming side, and that keys match exactly. Consider using snapshots (`..._current`) if temporal joins are too complex for your needs.
+Verify that event-time attributes and watermarks are defined on the streaming side, and that keys match exactly. Consider using snapshots (direct queries) if temporal joins are too complex for your needs.
+
+</Accordion>
+
+<Accordion title="Default database name requires quoting">
+
+When referencing Iceberg tables in the default database, always quote the database name:
+
+```sql
+-- Correct
+SELECT * FROM hadoop_iceberg_S003.`default`.dim_user;
+
+-- Incorrect (will fail)
+SELECT * FROM hadoop_iceberg_S003.default.dim_user;
+```
 
 </Accordion>
 
