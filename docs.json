@@ -1,13 +1,13 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "resink.ai",
+  "name": "Resink Catalog",
   "colors": {
     "primary": "#16A34A",
     "light": "#07C983",
     "dark": "#15803D"
   },
-  "description": "resink.ai is an AI first, cloud native, realtime data warehouse, leaner and more acicular alternative to Snowflake or Databricks.",
+  "description": "Resink Catalog: a free desktop app that imports CSV and Excel exports, queries them with SQL and keeps every earlier version, on your own computer.",
   "favicon": "/favicon.ico",
   "navigation": {
     "tabs": [
@@ -19,65 +19,13 @@
             "icon": "rocket-launch",
             "pages": [
               "index",
+              "install",
               "quickstart"
-            ]
-          },
-          {
-            "group": "ResinKit SDK & UI",
-            "icon": "cubes",
-            "pages": [
-              "resink-ai-tutorial/resinkit_sdk_user_guide",
-              "resink-ai-tutorial/user-guide-variables",
-              "resink-ai-tutorial/user-guide-sources",
-              "resink-ai-tutorial/user-guide-flink-sql"
-            ]
-          },
-          {
-            "group": "Realtime data warehouse",
-            "icon": "warehouse",
-            "pages": [
-              "rtdw/realtime_data_warehouse_basics",
-              {
-                "group": "workflows",
-                "icon": "timeline",
-                "pages": [
-                  "rtdw/workflows/S001_Entity_Extraction_and_Archiving",
-                  "rtdw/workflows/S002_Raw_Event_Ingestion_and_Storage",
-                  "rtdw/workflows/S003_Dimension_Table_Rehydration",
-                  "rtdw/workflows/S004_Feature_Enrichment_with_Dimensions",
-                  "rtdw/workflows/S005_Event_Aggregation_Session_and_Daily",
-                  "rtdw/workflows/S006_Sessionization_of_Clickstream",
-                  "rtdw/workflows/S007_Build_Fact_Order_Star_Schema",
-                  "rtdw/workflows/S008_SCD_Type2_for_Product_and_Pricing",
-                  "rtdw/workflows/S009_Late_Event_Handling_and_Deduplication",
-                  "rtdw/workflows/S010_Error_Handling_and_DLQ_Archiving",
-                  "rtdw/workflows/S011_CDC_Ingest_to_Iceberg"
-                ]
-              }
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Home",
-          "href": "https://resink.ai",
-          "icon": "house"
-        },
-        {
-          "anchor": "Community",
-          "href": "https://discord.gg/UsfVqRsB",
-          "icon": "discord"
-        },
-        {
-          "anchor": "Documentation",
-          "href": "https://docs.resink.ai",
-          "icon": "book-open-cover"
-        }
-      ]
-    }
+    ]
   },
   "logo": {
     "light": "/logo/logo-dark-text.png",
@@ -92,8 +40,8 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Get Started",
-      "href": "https://resink.ai"
+      "label": "Install",
+      "href": "/install"
     }
   },
   "contextual": {
@@ -112,8 +60,7 @@
     "socials": {
       "x": "https://x.com/click_to_reply",
       "github": "https://github.com/resink-ai",
-      "linkedin": "https://www.linkedin.com/company/resink-ai/",
-      "discord": "https://discord.gg/UsfVqRsB"
+      "linkedin": "https://www.linkedin.com/company/resink-ai/"
     }
   },
   "integrations": {

@@ -1,107 +1,95 @@
 ---
-title: "resink.ai"
-description: "AI-first, cloud-native realtime data warehouse with ResinKit SDK & UI."
+title: "Resink Catalog"
+description: "Import an orders export, check the total, and see what changed on the next import. A free desktop app; your data stays on your computer."
 ---
 
-## Build a realtime, AI-native data warehouse
+Resink Catalog is a desktop app for engineers who answer "why did the total change?" from recurring exports. Import
+CSV or Excel files, query them with SQL, and keep every earlier version, without setting up a warehouse.
 
-resink.ai is an AI-first, cloud-native realtime data warehouse. With a realtime-first architecture, you ship streaming analytics and AI features faster—without sacrificing governance or reliability.
-
-<Info>
-  Core stack: Flink for compute, Kafka for streams, StarRocks for OLAP, and open
-  table formats (Iceberg/Paimon). ResinKit SDK + UI provides a Jupyter-friendly
-  experience for Variables, Data Sources, and Flink SQL.
-</Info>
-
-## Get started
-
-<Card title="Quickstart" icon="rocket" href="/quickstart" horizontal>
-  Install ResinKit, connect, and run the UI tools in minutes.
-</Card>
-
-## ResinKit SDK & UI
-
-<CardGroup cols={3}>
-  <Card
-    title="SDK Overview"
-    icon="cubes"
-    href="/resink-ai-tutorial/resinkit_sdk_user_guide"
-  >
-    Install, configure, and explore the SDK with Jupyter-friendly UI.
+<CardGroup cols={2}>
+  <Card title="Install" icon="download" href="/install">
+    The desktop app for macOS (Apple chip) and Windows (64-bit).
   </Card>
-  <Card
-    title="Variables UI"
-    icon="settings"
-    href="/resink-ai-tutorial/user-guide-variables"
-  >
-    Centrally manage configuration and secrets.
-  </Card>
-  <Card
-    title="Data Sources UI"
-    icon="database"
-    href="/resink-ai-tutorial/user-guide-sources"
-  >
-    Add SQL/Kafka sources, test connections, and crawl schemas.
-  </Card>
-  <Card
-    title="Flink SQL UI"
-    icon="terminal"
-    href="/resink-ai-tutorial/user-guide-flink-sql"
-  >
-    Execute SQL with live streaming results in notebooks.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Sample orders: 3 orders and 6.00, then 4 orders and 10.00 on the next export.
   </Card>
 </CardGroup>
 
-## RTDW reference workflows
+## Supported versions
 
-Start from proven blueprints to accelerate implementation.
+- **App:** the Resink Catalog preview, version [VERSION: placeholder, set with the preview build]. The app shows its
+  version under **Settings**, **Advanced**, **Version**.
+- **Systems:** macOS 11 or later on a Mac with an Apple chip; Windows 10 or 11, 64-bit. Intel Macs are not supported.
+- **Files:** CSV and Excel (`.xlsx`, `.xlsm`). Parquet and SQLite files are also read, less tested.
+- **AI:** the Claude desktop app, optional ([Quickstart, step 5](/quickstart#5-ask-claude-optional)).
 
-<Columns cols={2}>
-  <Card
-    title="S001: Entity Extraction & Archiving"
-    icon="box-archive"
-    href="/rtdw/workflows/S001_Entity_Extraction_and_Archiving"
-  >
-    Extract entities and persist history for downstream enrichment.
-  </Card>
-  <Card
-    title="S002: Raw Event Ingestion & Storage"
-    icon="cloud-arrow-down"
-    href="/rtdw/workflows/S002_Raw_Event_Ingestion_and_Storage"
-  >
-    Ingest raw events reliably with partitioning and retention.
-  </Card>
-  <Card
-    title="S005: Event Aggregation (Session/Daily)"
-    icon="chart-simple"
-    href="/rtdw/workflows/S005_Event_Aggregation_Session_and_Daily"
-  >
-    Build session windows and daily aggregates for fast analytics.
-  </Card>
-  <Card
-    title="S007: Fact Order Star Schema"
-    icon="star"
-    href="/rtdw/workflows/S007_Build_Fact_Order_Star_Schema"
-  >
-    Model a star schema for orders with dimensions and facts.
-  </Card>
-  <Card
-    title="S008: SCD Type 2"
-    icon="clock-rotate-left"
-    href="/rtdw/workflows/S008_SCD_Type2_for_Product_and_Pricing"
-  >
-    Preserve entity history for accurate point-in-time queries.
-  </Card>
-  <Card
-    title="S011: CDC Ingest to Iceberg"
-    icon="recycle"
-    href="/rtdw/workflows/S011_CDC_Ingest_to_Iceberg"
-  >
-    Stream database changes into open table formats.
-  </Card>
-</Columns>
+## Privacy
 
-<Tip>
-  New to point-in-time modeling? Begin with daily snapshots, then adopt SCD Type
-  2 where precision is required.
-</Tip>
+- Using the app on your computer makes no outgoing connection. It needs no account and works without a network.
+- Your files are read, never changed. The app keeps its copy in its data folder on your computer
+  (**Settings**, **Advanced**, **Data folder**).
+- Nothing is uploaded unless you press the button that names what is sent and where.
+- If you connect Claude, what Claude reads is sent to Anthropic as part of your chat. You choose to connect it, and
+  **Disconnect** removes the connection.
+
+## Delete your data
+
+- **One data set:** open it under **Data sets**, click **Delete…**, then **Delete**. The data set and all its
+  versions are deleted; the files it came from stay on your computer, untouched.
+- **The sample:** **Remove the sample** removes only the folder **Sample orders**.
+- **Everything:** if Claude is connected, click **Disconnect** under **Connect**. Quit the app, delete the data
+  folder (`~/.resink-catalog` on a Mac, `C:\Users\<you>\.resink-catalog` on Windows) and
+  [uninstall the app](/install#upgrade-and-uninstall). On a Mac the data folder is hidden in Finder: in Finder
+  choose **Go**, then **Go to Folder**, and type `~/.resink-catalog`. Backups are in the folders you chose for them.
+
+## Limits
+
+- Queries are read only: one `SELECT` at a time. The screen shows up to 1,000 rows; **Download CSV** has them all.
+- An Excel workbook that would unpack to more than 1 GB is refused, as are password-protected workbooks.
+- `.xls`, `.xlsb`, `.ods` and Numbers files are not read: the app says how to save them as `.xlsx`.
+
+## Backup and restore
+
+Under **Settings**, **Backup**, click **Back up now…** and choose a folder. The backup holds your data sets with all
+their earlier versions, your answers to the app's questions, notes and saved queries; not your original files.
+
+To restore, click **Choose a backup…** under **Restore**, then **Replace my data**. What you had before is kept under
+**Earlier states**, so you can go back.
+
+A backup restores only where the app keeps its data in the same folder, so today it is not a way to move to a new
+computer.
+
+## Known issues
+
+- The app is not signed, so macOS and Windows warn on first launch ([Install](/install)).
+- On Windows PCs where Smart App Control or company policy blocks unsigned apps, the app cannot be installed.
+- No automatic updates: install a new version over the old one.
+- Linux and Intel Macs are not part of this preview.
+
+## Resink Cloud preview
+
+Resink Cloud is an invitation-only preview, free during the preview, with fixed limits: 5 GB stored and 1 GB
+received a day. Without an invitation the app shows no cloud button and sends nothing. With one, add the invited address under
+**Settings**, **I have an invitation**, then **Connect**, and **Sign in**. A data set's **Cloud** tab then has
+**Send to cloud…**. It shows a review first: the data sets, versions, size, destination and your use of the limits.
+Nothing is sent before you press **Send**, which sends a one-time copy of the current version of the data set,
+whole.
+
+An earlier version cannot be chosen: the app always sends the current one. The preview has no streaming; nothing
+is sent again until you send again.
+
+The cloud preview runs on one machine and can be offline at times. Do not send confidential data. What you send stays in the cloud until you ask us to delete it: write to contact@resink.ai. We delete it from the cloud and then from our encrypted backups. Deleting a data set in the app does not delete it in the cloud.
+
+## Support and feedback
+
+- E-mail [contact@resink.ai](mailto:contact@resink.ai).
+- Report a problem on [GitHub](https://github.com/resink-ai/resink-catalog/issues).
+
+Please do not send real customer data. The app's logs are in `~/Library/Logs/ai.resink.catalog` (Mac) and
+`%LOCALAPPDATA%\ai.resink.catalog\logs` (Windows); look them over before you share them.
+
+## Advanced
+
+The command line, the Iceberg REST catalog, MCP for other AI tools and the Python API are described in the
+[Resink Catalog README](https://github.com/resink-ai/resink-catalog#advanced-command-line-and-developers). They are
+not needed for the steps above.

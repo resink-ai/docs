@@ -1,0 +1,77 @@
+---
+title: "Install"
+description: "Install the Resink Catalog desktop app on a Mac with an Apple chip or a 64-bit Windows PC."
+---
+
+Resink Catalog is one desktop app. There is nothing else to install: no Python, no database, no account.
+
+| System | Download |
+| --- | --- |
+| macOS 11 or later, Mac with an Apple chip (M1 or later) | `Resink Catalog_<version>_aarch64.dmg` |
+| Windows 10 or 11, 64-bit (x64) | `Resink Catalog_<version>_x64-setup.exe` |
+
+**Download:** [DOWNLOAD LINK: placeholder, to be set when the preview build is published]
+
+Macs with an Intel chip are not supported.
+
+<Warning>
+  **The app is not signed.** Resink has no Apple or Microsoft signing certificate yet, so macOS and Windows warn
+  you the first time you open it. The steps below let this one app open. Your computer's protection stays on, for
+  every other app as before.
+</Warning>
+
+## macOS
+
+<Steps>
+  <Step title="Copy the app to Applications">
+    Open the downloaded `.dmg` file and drag **Resink Catalog** into the **Applications** folder.
+  </Step>
+  <Step title="Open it once">
+    Open **Resink Catalog** from Applications. macOS says it could not verify that the app is free of malware.
+    Click **Done** (not **Move to Trash**).
+  </Step>
+  <Step title="Allow this app">
+    Open **System Settings**, then **Privacy & Security**. Scroll down to **Security**. Next to the message about
+    "Resink Catalog", click **Open Anyway**, and confirm with your password or Touch ID.
+  </Step>
+  <Step title="Open it">
+    Click **Open** in the dialog that follows. From now on the app opens like any other.
+  </Step>
+</Steps>
+
+## Windows
+
+<Steps>
+  <Step title="Run the installer">
+    Open the downloaded `-setup.exe` file. If your browser asks whether to keep the file, choose to keep it.
+  </Step>
+  <Step title="Allow this installer">
+    Windows may show "Windows protected your PC" with the publisher "Unknown publisher". Click **More info**, check
+    that the app is `Resink Catalog_<version>_x64-setup.exe`, then click **Run anyway**.
+  </Step>
+  <Step title="Finish">
+    The installer installs the app for your Windows user only and needs no administrator rights. Open
+    **Resink Catalog** from the Start menu.
+  </Step>
+</Steps>
+
+If your organisation manages your PC, or Windows Smart App Control is on, Windows may block the installer with no
+**Run anyway** button. The app cannot be installed on that PC today. Leave Smart App Control as it is and
+write to us instead (see [Support and feedback](/#support-and-feedback)).
+
+## After installing
+
+The app opens on **Home**. Go on with the [Quickstart](/quickstart): it imports sample orders and checks a total in a
+few minutes.
+
+Your data is kept in a folder on your computer: `~/.resink-catalog` on a Mac, `C:\Users\<you>\.resink-catalog` on
+Windows. The app shows it under **Settings**, **Advanced**, **Data folder**.
+
+## Upgrade and uninstall
+
+- **Upgrade:** install the new version the same way. If the app is open, it notices and offers **Restart now**.
+  There is no automatic updater.
+- **Uninstall on a Mac:** quit the app and move **Resink Catalog** from Applications to the Trash.
+- **Uninstall on Windows:** **Settings**, **Apps**, **Installed apps**, **Resink Catalog**, **Uninstall**.
+
+Uninstalling leaves your data folder in place. To delete your data as well, see [Delete your data](/#delete-your-data).
