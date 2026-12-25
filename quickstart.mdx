@@ -29,22 +29,23 @@ The sample is a tiny orders export: a file of customers and a file of orders.
     Open the app. On the first screen, click **Try with sample orders**.
   </Step>
   <Step title="Look at the data sets">
-    The app makes two data sets, `orders` and `customers`, in a folder marked as sample. Click **Data** in the
-    sidebar, then **Data sets**, then **orders**. The **Rows** tab shows 3 rows.
+    The app puts two data sets, `orders` and `customers`, in its own folder, **Sample orders**, apart from your
+    data. In SQL the folder is `sample_orders`, so the data sets are `sample_orders.orders` and
+    `sample_orders.customers`.
   </Step>
 </Steps>
 
 ## 2. Check the total
 
 <Steps>
-  <Step title="Open Queries">
-    On the `orders` page, click **Open in Queries**. You can also click **Queries** in the sidebar.
+  <Step title="Show the total">
+    In the sample, click **Show the total**. It shows 3 orders and 6.00 USD.
   </Step>
-  <Step title="Run the first query">
-    Paste this query and click **Run** (or press Ctrl+Enter):
+  <Step title="Run the first query yourself">
+    Click **Queries** in the sidebar, paste this query and click **Run** (or press Ctrl+Enter):
 
     ```sql
-    SELECT COUNT(*) AS orders, SUM(amount_usd) AS revenue_usd FROM orders;
+    SELECT COUNT(*) AS orders, SUM(amount_usd) AS revenue_usd FROM sample_orders.orders;
     ```
 
     Expected result:
@@ -56,7 +57,7 @@ The sample is a tiny orders export: a file of customers and a file of orders.
   <Step title="Run the second query">
     ```sql
     SELECT c.name, SUM(o.amount_usd) AS revenue_usd
-    FROM orders o JOIN customers c ON o.customer_id = c.customer_id
+    FROM sample_orders.orders o JOIN sample_orders.customers c ON o.customer_id = c.customer_id
     GROUP BY c.name ORDER BY c.name;
     ```
 
@@ -69,21 +70,16 @@ The sample is a tiny orders export: a file of customers and a file of orders.
   </Step>
 </Steps>
 
-<Tip>
-  A name written alone, such as `orders`, is found when only one folder has a data set of that name. If you have
-  imported your own `orders` too, choose the sample folder under **Folder for names alone** above the query.
-</Tip>
-
 Amounts are exact decimals: `SUM(amount_usd)` is exactly 6.00, not 5.999999.
 
-## 3. Import the next export
+## 3. Load the next export
 
 The next export of the same shop has one more order: 104, customer 2, 4.00.
 
 <Steps>
-  <Step title="Add the next export">
-    On the sample, click **Add the next sample export**. The app adds a new version of `orders` and keeps the
-    earlier version.
+  <Step title="Load the next export">
+    In the sample, click **Load the next export**. The app says "Replaced: 3 rows, now 4" and shows 10.00 USD. It
+    adds one new version of `orders` and keeps the earlier version.
   </Step>
   <Step title="Run the queries again">
     Go back to **Queries** and run both queries again.
@@ -98,22 +94,23 @@ The next export of the same shop has one more order: 104, customer 2, 4.00.
     | South | 7.00 |
   </Step>
   <Step title="See what changed">
-    Open **Data sets**, **orders**, then the **Versions** tab. It lists 2 versions with their time and row count:
-    version 1 with 3 rows, version 2 with 4. Tick both and click **Compare the two selected**: the one added row is
-    order 104.
+    Click **Data**, **Data sets**, **orders**, then the **Versions** tab. It lists 2 versions with their time and row
+    count: version 1 with 3 rows, version 2 with 4. Tick both and click **Compare the two selected**: the one added
+    row is order 104.
   </Step>
 </Steps>
 
-## 4. Query the earlier version
+## 4. Open the earlier version
 
 <Steps>
-  <Step title="Open version 1">
-    In the **Versions** tab, click **Query** on version 1. Queries opens with a note that it is reading an earlier
-    version of `orders`, not the current data.
+  <Step title="Open the earlier version">
+    In the sample, click **Open the earlier version**. It shows 6.00 USD: last week's answer. The current version
+    still gives 4 orders and 10.00.
   </Step>
-  <Step title="Run the first query">
-    Run `SELECT COUNT(*) AS orders, SUM(amount_usd) AS revenue_usd FROM orders;` again. You get 3 orders and 6.00:
-    last week's answer, while the current version still gives 4 and 10.00.
+  <Step title="Query it yourself">
+    In the **Versions** tab of `orders`, click **Query** on version 1. Queries opens with a note that it is reading
+    an earlier version, not the current data. Run
+    `SELECT COUNT(*) AS orders, SUM(amount_usd) AS revenue_usd FROM sample_orders.orders;` again: 3 orders and 6.00.
   </Step>
 </Steps>
 
@@ -144,14 +141,19 @@ If you use the Claude desktop app, it can read your data sets.
 
 ## 6. Remove the sample
 
-When you are done, click **Remove sample data**. It removes the sample data sets and nothing else.
+When you are done, click **Remove the sample**. It removes the folder **Sample orders** and nothing else.
 
 ## Next: your own files
 
-Click **Data**, **Folders**, then **Choose a folder** or **Choose a file**, or drop files on the window. CSV and
-Excel files (`.xlsx`, `.xlsm`) are supported. The app reads your files and never changes them.
+Click **Add your files**, or **Data**, **Folders**, then **Choose a folder** or **Choose a file**, or drop files on
+the window. CSV and Excel files (`.xlsx`, `.xlsm`) are supported; Parquet and SQLite files are also read, less
+tested. The app reads your files and never changes them.
 
 - When the app is not sure how to read something (a date like `08/01/2026`, a Total row that does not add up), the
   file waits and asks you. It never guesses silently.
 - A file that cannot be imported leaves the data set as it was, and the app says why.
-- A new export of the same file adds one version. Importing a file that did not change adds no version.
+- When a new file lacks a column its data set has, the app asks before importing, for example: "orders.csv no
+  longer has the column amount_usd, which shop.orders has." You choose **Keep the data set as it is** or
+  **Import it; amount_usd will be empty for these rows**.
+- A new export of the same file adds exactly one version. Importing a file that did not change adds no version:
+  the app says **Already up to date**.

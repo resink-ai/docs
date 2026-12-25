@@ -20,7 +20,7 @@ CSV or Excel files, query them with SQL, and keep every earlier version, without
 - **App:** the Resink Catalog preview, version [VERSION: placeholder, set with the preview build]. The app shows its
   version under **Settings**, **Advanced**, **Version**.
 - **Systems:** macOS 11 or later on a Mac with an Apple chip; Windows 10 or 11, 64-bit. Intel Macs are not supported.
-- **Files:** CSV and Excel (`.xlsx`, `.xlsm`).
+- **Files:** CSV and Excel (`.xlsx`, `.xlsm`). Parquet and SQLite files are also read, less tested.
 - **AI:** the Claude desktop app, optional ([Quickstart, step 5](/quickstart#5-ask-claude-optional)).
 
 ## Privacy
@@ -36,7 +36,7 @@ CSV or Excel files, query them with SQL, and keep every earlier version, without
 
 - **One data set:** open it under **Data sets**, click **Delete…**, then **Delete**. The data set and all its
   versions are deleted; the files it came from stay on your computer, untouched.
-- **The sample:** **Remove sample data** removes only the sample.
+- **The sample:** **Remove the sample** removes only the folder **Sample orders**.
 - **Everything:** if Claude is connected, click **Disconnect** under **Connect**. Quit the app, delete the data
   folder (`~/.resink-catalog` on a Mac, `C:\Users\<you>\.resink-catalog` on Windows) and
   [uninstall the app](/install#upgrade-and-uninstall). Backups are in the folders you chose for them.
@@ -64,7 +64,6 @@ computer.
 - On Windows PCs where Smart App Control or company policy blocks unsigned apps, the app cannot be installed.
 - No automatic updates: install a new version over the old one.
 - Linux and Intel Macs are not part of this preview.
-- The app also opens Parquet and SQLite files. They are not yet checked to the same standard as CSV and Excel.
 
 ## Resink Cloud preview
 
