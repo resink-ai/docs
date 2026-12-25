@@ -1,164 +1,157 @@
 ---
 title: "Quickstart"
-description: "Install ResinKit, connect, and run realtime analytics with Flink SQL."
+description: "Import sample orders, check the total, then see what changed on the next export. About five minutes."
 ---
 
-## Install ResinKit SDK
+You need the app installed ([Install](/install)). Nothing here needs a network connection or an account.
+
+The sample is a tiny orders export: a file of customers and a file of orders.
+
+`customers.csv`
+
+| customer_id | name |
+| --- | --- |
+| 1 | North |
+| 2 | South |
+
+`orders.csv`
+
+| order_id | customer_id | amount_usd |
+| --- | --- | --- |
+| 101 | 1 | 1.00 |
+| 102 | 1 | 2.00 |
+| 103 | 2 | 3.00 |
+
+## 1. Import the sample
 
 <Steps>
-<Step title="Prerequisites">
-- Python 3.9+
-- JupyterLab/Notebook
-- Optional: Panel for UI widgets (`panel`)
-</Step>
-
-<Step title="Install">
-From source:
-
-```bash
-git clone https://github.com/resink-ai/resinkit-sdk-python
-cd resinkit-sdk-python
-uv sync --dev
-```
-
-From PyPI:
-
-```bash
-pip install resinkit-sdk-python
-```
-
-<Check>
-Verify installation:
-
-```bash
-python -c "import resinkit; print('resinkit', resinkit.__version__)"
-```
-
-</Check>
-</Step>
-
-<Step title="Connect to resink.ai">
-<Tabs>
-<Tab title="resink.ai cloud">
-
-```python
-from resinkit import Resinkit
-rs = Resinkit()
-rs.ui_flink_sql().show()
-```
-
-</Tab>
-<Tab title="Local instance">
-
-```python
-from resinkit import Resinkit
-rs = Resinkit(
-    resinkit_session="<your_resinkit_session>",
-    personal_access_token="<your_personal_access_token>",
-    sql_gateway_url="<your_sql_gateway_url>",
-    base_url="<your_resinkit_service_url>/api",
-)
-rs.ui_flink_sql().show()
-```
-
-<Warning>
-Never commit tokens or secrets.
-</Warning>
-</Tab>
-</Tabs>
-
-<Check>
-Quick UI checks:
-
-```python
-rs.ui_flink_sql().show()
-rs.ui_vars().show()
-rs.ui_sources().show()
-```
-
-</Check>
-</Step>
+  <Step title="Try with sample orders">
+    Open the app. On the first screen, click **Try with sample orders**.
+  </Step>
+  <Step title="Look at the data sets">
+    The app makes two data sets, `orders` and `customers`, in a folder marked as sample. Click **Data** in the
+    sidebar, then **Data sets**, then **orders**. The **Rows** tab shows 3 rows.
+  </Step>
 </Steps>
 
-## First steps in the UI
+## 2. Check the total
 
-<CardGroup cols={3}>
-  <Card
-    title="Variables UI"
-    icon="settings"
-    href="/resink-ai-tutorial/user-guide-variables"
-  >
-    Create/list/delete variables with secure value fetch.
-  </Card>
-  <Card
-    title="Data Sources UI"
-    icon="database"
-    href="/resink-ai-tutorial/user-guide-sources"
-  >
-    Add SQL/Kafka sources and test connections; crawl schemas.
-  </Card>
-  <Card
-    title="Flink SQL UI"
-    icon="terminal"
-    href="/resink-ai-tutorial/user-guide-flink-sql"
-  >
-    Submit streaming SQL and view live tabular results.
-  </Card>
-</CardGroup>
+<Steps>
+  <Step title="Open Queries">
+    On the `orders` page, click **Open in Queries**. You can also click **Queries** in the sidebar.
+  </Step>
+  <Step title="Run the first query">
+    Paste this query and click **Run** (or press Ctrl+Enter):
 
-## Build a basic RTDW
+    ```sql
+    SELECT COUNT(*) AS orders, SUM(amount_usd) AS revenue_usd FROM orders;
+    ```
 
-Follow these recommended workflows to stand up a production-ready RTDW:
+    Expected result:
 
-<Columns cols={2}>
-  <Card
-    title="S001: Entity Extraction & Archiving"
-    icon="box-archive"
-    href="/rtdw/workflows/S001_Entity_Extraction_and_Archiving"
-  >
-    Extract entities and store history for enrichment.
-  </Card>
-  <Card
-    title="S002: Raw Event Ingestion & Storage"
-    icon="cloud-arrow-down"
-    href="/rtdw/workflows/S002_Raw_Event_Ingestion_and_Storage"
-  >
-    Land and retain raw events efficiently.
-  </Card>
-  <Card
-    title="S005: Aggregation (Session/Daily)"
-    icon="chart-simple"
-    href="/rtdw/workflows/S005_Event_Aggregation_Session_and_Daily"
-  >
-    Build session windows and daily aggregates.
-  </Card>
-  <Card
-    title="S008: SCD Type 2"
-    icon="clock-rotate-left"
-    href="/rtdw/workflows/S008_SCD_Type2_for_Product_and_Pricing"
-  >
-    Maintain entity history for point-in-time analytics.
-  </Card>
-  <Card
-    title="S011: CDC to Iceberg"
-    icon="recycle"
-    href="/rtdw/workflows/S011_CDC_Ingest_to_Iceberg"
-  >
-    Stream database changes into Iceberg.
-  </Card>
-</Columns>
+    | orders | revenue_usd |
+    | --- | --- |
+    | 3 | 6.00 |
+  </Step>
+  <Step title="Run the second query">
+    ```sql
+    SELECT c.name, SUM(o.amount_usd) AS revenue_usd
+    FROM orders o JOIN customers c ON o.customer_id = c.customer_id
+    GROUP BY c.name ORDER BY c.name;
+    ```
+
+    Expected result:
+
+    | name | revenue_usd |
+    | --- | --- |
+    | North | 3.00 |
+    | South | 3.00 |
+  </Step>
+</Steps>
 
 <Tip>
-  Start simple with daily snapshots. Add SCD Type 2 where precise history is
-  required.
+  A name written alone, such as `orders`, is found when only one folder has a data set of that name. If you have
+  imported your own `orders` too, choose the sample folder under **Folder for names alone** above the query.
 </Tip>
 
-## Learn the basics
+Amounts are exact decimals: `SUM(amount_usd)` is exactly 6.00, not 5.999999.
 
-<Card
-  title="RTDW Basics"
-  icon="warehouse"
-  href="/rtdw/realtime_data_warehouse_basics"
->
-  Understand events, entities, and aggregation design.
-</Card>
+## 3. Import the next export
+
+The next export of the same shop has one more order: 104, customer 2, 4.00.
+
+<Steps>
+  <Step title="Add the next export">
+    On the sample, click **Add the next sample export**. The app adds a new version of `orders` and keeps the
+    earlier version.
+  </Step>
+  <Step title="Run the queries again">
+    Go back to **Queries** and run both queries again.
+
+    | orders | revenue_usd |
+    | --- | --- |
+    | 4 | 10.00 |
+
+    | name | revenue_usd |
+    | --- | --- |
+    | North | 3.00 |
+    | South | 7.00 |
+  </Step>
+  <Step title="See what changed">
+    Open **Data sets**, **orders**, then the **Versions** tab. It lists 2 versions with their time and row count:
+    version 1 with 3 rows, version 2 with 4. Tick both and click **Compare the two selected**: the one added row is
+    order 104.
+  </Step>
+</Steps>
+
+## 4. Query the earlier version
+
+<Steps>
+  <Step title="Open version 1">
+    In the **Versions** tab, click **Query** on version 1. Queries opens with a note that it is reading an earlier
+    version of `orders`, not the current data.
+  </Step>
+  <Step title="Run the first query">
+    Run `SELECT COUNT(*) AS orders, SUM(amount_usd) AS revenue_usd FROM orders;` again. You get 3 orders and 6.00:
+    last week's answer, while the current version still gives 4 and 10.00.
+  </Step>
+</Steps>
+
+An earlier version is read only. Queries never change your data.
+
+## 5. Ask Claude (optional)
+
+If you use the Claude desktop app, it can read your data sets.
+
+<Steps>
+  <Step title="Connect Claude">
+    In the sidebar, click **Connect**, then **Connect Claude**.
+  </Step>
+  <Step title="Restart Claude">
+    Quit Claude completely and open it again.
+  </Step>
+  <Step title="Ask">
+    Ask Claude: "What data sets do I have?" Then ask, in your own words, for the number of orders and the total.
+    It should say 3 orders and 6.00 before the next export, and 4 orders and 10.00 after it.
+  </Step>
+</Steps>
+
+<Note>
+  What Claude reads (names, columns, the rows it asks for and your notes) is sent to Anthropic as part of your
+  chat, like anything you type. Claude can add notes and tags, marked as written by AI. It cannot import, change or
+  delete your data. **Disconnect** on the same screen removes the connection.
+</Note>
+
+## 6. Remove the sample
+
+When you are done, click **Remove sample data**. It removes the sample data sets and nothing else.
+
+## Next: your own files
+
+Click **Data**, **Folders**, then **Choose a folder** or **Choose a file**, or drop files on the window. CSV and
+Excel files (`.xlsx`, `.xlsm`) are supported. The app reads your files and never changes them.
+
+- When the app is not sure how to read something (a date like `08/01/2026`, a Total row that does not add up), the
+  file waits and asks you. It never guesses silently.
+- A file that cannot be imported leaves the data set as it was, and the app says why.
+- A new export of the same file adds one version. Importing a file that did not change adds no version.
