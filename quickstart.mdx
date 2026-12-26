@@ -151,9 +151,11 @@ tested. The app reads your files and never changes them.
 
 - When the app is not sure how to read something (a date like `08/01/2026`, a Total row that does not add up), the
   file waits and asks you. It never guesses silently.
-- A file that cannot be imported leaves the data set as it was, and the app says why.
-- When a new file lacks a column its data set has, the app asks before importing, for example: "orders.csv no
-  longer has the column amount_usd, which shop.orders has." You choose **Keep the data set as it is** or
+- A file that cannot be imported leaves the data set as it was, and the app says why. Until it is fixed, a query
+  result or a data set's **Rows** that misses its rows says so above it, for example: "Not complete: orders.csv could
+  not be imported, so its rows are not in shop.orders." **Open in Folders** takes you to the file.
+- When you import a file again and it no longer has a column its data set holds values in, the app asks before
+  importing, for example: "orders.csv no longer has the column amount_usd, which shop.orders has." You choose **Keep the data set as it is** or
   **Import it; amount_usd will be empty for these rows**.
 - A new export of the same file adds exactly one version. Importing a file that did not change adds no version:
   the app says **Already up to date**.
