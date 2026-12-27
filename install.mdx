@@ -7,10 +7,14 @@ Resink Catalog is one desktop app. There is nothing else to install: no Python, 
 
 | System | Download |
 | --- | --- |
-| macOS 11 or later, Mac with an Apple chip (M1 or later) | `Resink Catalog_<version>_aarch64.dmg` |
-| Windows 10 or 11, 64-bit (x64) | `Resink Catalog_<version>_x64-setup.exe` |
+| macOS 11 or later, Mac with an Apple chip (M1 or later) | `Resink-Catalog-0.1.0-mac-apple-chip.dmg` |
+| Windows 10 or 11, 64-bit (x64) | `Resink-Catalog-0.1.0-windows-x64-setup.exe` |
 
-**Download:** [DOWNLOAD LINK: placeholder, to be set when the preview build is published]
+**Download:** version 0.1.0 is on the [download page](https://github.com/resink-ai/resink-catalog/releases/tag/desktop-v0.1.0).
+
+To check a download, compare its checksum with the file `SHA256SUMS` on the same page: on a Mac, run
+`shasum -a 256 Resink-Catalog-0.1.0-mac-apple-chip.dmg` in Terminal; on Windows, run
+`Get-FileHash Resink-Catalog-0.1.0-windows-x64-setup.exe` in PowerShell.
 
 Macs with an Intel chip are not supported.
 
@@ -47,7 +51,7 @@ Macs with an Intel chip are not supported.
   </Step>
   <Step title="Allow this installer">
     Windows may show "Windows protected your PC" with the publisher "Unknown publisher". Click **More info**, check
-    that the app is `Resink Catalog_<version>_x64-setup.exe`, then click **Run anyway**.
+    that the app is `Resink-Catalog-0.1.0-windows-x64-setup.exe`, then click **Run anyway**.
   </Step>
   <Step title="Finish">
     The installer installs the app for your Windows user only and needs no administrator rights. Open
